@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>BTCM - রেলগাড়ি অ্যাপ</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #0a0a2a;
+            color: white;
+        }
+        .app {
+            max-width: 450px;
+            margin: auto;
+            background: #0f0f1a;
+            min-height: 100vh;
+        }
+        .rail {
+            background: #1a1a2e;
+            padding: 12px 0;
+            overflow: hidden;
+            white-space: nowrap;
+            border-bottom: 1px solid gold;
+            border-top: 1px solid gold;
+        }
+        .rail-track {
+            display: inline-block;
+            animation: swipe 35s linear infinite;
+        }
+        .rail-card {
+            display: inline-block;
+            background: #2a2a3e;
+            border-radius: 40px;
+            padding: 6px 20px;
+            margin: 0 8px;
+            border: 1px solid gold;
+        }
+        .name { font-weight: bold; color: gold; font-size: 14px; }
+        .action { font-size: 11px; color: #aaa; }
+        @keyframes swipe {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+        .box { padding: 30px 20px; }
+        .card {
+            background: #1a1a2e;
+            border-radius: 30px;
+            padding: 25px;
+            border: 1px solid gold;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: #0a0a1a;
+            border: 1px solid gold;
+            border-radius: 30px;
+            color: white;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            background: gold;
+            border: none;
+            border-radius: 30px;
+            font-weight: bold;
+            margin-top: 10px;
+            cursor: pointer;
+            color: black;
+        }
+        .error { color: red; font-size: 12px; margin-top: 5px; text-align: center; }
+        .hidden { display: none; }
+        .main-app { display: none; flex-direction: column; height: 100vh; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #0f0f1a; border-bottom: 1px solid gold; }
+        .mine-area { text-align: center; padding: 30px 20px; flex: 1; }
+        .coin { width: 130px; height: 130px; background: radial-gradient(#ffd700, #b8860b); border-radius: 50%; margin: 20px auto; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: bold; }
+        .mining-num { font-size: 40px; font-weight: bold; color: gold; margin: 10px 0; }
+        .progress { width: 80%; height: 6px; background: #333; margin: 15px auto; border-radius: 5px; overflow: hidden; }
+        .progress-fill { width: 0%; height: 100%; background: gold; }
+        .bottom-nav { display: flex; justify-content: space-around; padding: 12px; background: #0f0f1a; border-top: 1px solid gold; }
+        .nav-item { text-align: center; cursor: pointer; opacity: 0.6; }
+        .nav-item.active { opacity: 1; color: gold; }
+        .panel { display: none; padding: 20px; overflow-y: auto; flex: 1; }
+        .panel.active { display: block; }
+        .wallet-card { background: #1a1a2e; border-radius: 20px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; }
+        .wallet-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .action-btn { background: #2a3a4a; padding: 6px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="app" id="app">
+    <!-- রেলগাড়ি (সব জায়গায় উপরে থাকবে) -->
+    <div class="rail" id="railTop">
+        <div class="rail-track" id="railTrack"></div>
+    </div>
+
+    <!-- সাইনআপ স্ক্রিন -->
+    <div id="signupScreen" class="box">
+        <div class="card">
+            <div style="text-align:center; font-size:20px; font-weight:bold; margin-bottom:15px;">🔥 INSTANT $200 BONUS! 🔥</div>
+            <input type="text" id="signupFullname" placeholder="Full Name">
+            <input type="text" id="signupUsername" placeholder="Username">
+            <input type="email" id="signupEmail" placeholder="Email">
+            <input type="password" id="signupPassword" placeholder="Password">
+            <select id="signupCountry"><option>Bangladesh</option><option>India</option><option>USA</option><option>UK</option></select>
+            <input type="tel" id="signupMobile" placeholder="Mobile Number">
+            <div style="margin:12px 0"><label><input type="checkbox" id="signupPolicy"> I agree to Terms</label></div>
+            <button id="doSignupBtn">🚀 CREATE ACCOUNT & GET $200</button>
+            <p style="text-align:center; margin-top:15px;"><span style="color:gold; cursor:pointer;" id="goToLoginLink">Login</span></p>
+        </div>
+    </div>
+
+    <!-- লগইন স্ক্রিন -->
+    <div id="loginScreen" class="box hidden">
+        <div class="card">
+            <h2 style="text-align:center;">🔐 LOGIN</h2>
+            <input type="text" id="loginUsername" placeholder="Username">
+            <input type="password" id="loginPassword" placeholder="Password">
+            <div id="loginError" class="error"></div>
+            <button id="doLoginBtn">LOGIN</button>
+            <p style="text-align:center; margin-top:15px;"><span style="color:gold; cursor:pointer;" id="goToSignupLink">Create Account</span></p>
+        </div>
+    </div>
+
+    <!-- মেইন অ্যাপ (লগইন পর) -->
+    <div id="mainApp" class="main-app">
+        <div class="top-bar">
+            <span id="avatar">👤</span>
+            <span id="userNameDisplay"></span>
+            <span id="topBalance">$0</span>
+        </div>
+        <div class="rail"><div class="rail-track" id="mainRailTrack"></div></div>
+
+        <div id="dashboardPanel" class="panel active">
+            <div class="mine-area">
+                <div class="coin">₿ BTCM</div>
+                <div class="mining-num" id="miningCount">0.0000</div>
+                <div class="mining-speed" style="font-size:12px; color:#aaa;">⚡ 0.5 BTCM / 24h</div>
+                <div class="progress"><div class="progress-fill" id="miningProgress"></div></div>
+                <button id="claimBtn">⛏️ CLAIM REWARDS</button>
+            </div>
+        </div>
+        <div id="walletPanel" class="panel">
+            <h3>💰 MY WALLET</h3>
+            <div class="wallet-card"><span>💰 BONUS USDT</span><span id="bonusBalance">$0</span></div>
+            <div class="wallet-card"><span>₿ Bitcoin (BTC)</span><span id="btcBalance">0 BTC</span></div>
+            <div class="wallet-actions"><div class="action-btn" onclick="showDepositModal('USDT')">Deposit</div><div class="action-btn" onclick="requestWithdrawal('bonus')">Withdraw</div></div>
+        </div>
+        <div id="referralPanel" class="panel">
+            <h3>👥 REFERRAL</h3>
+            <div class="wallet-card"><p>Your Referrals: <strong id="referralCount">0</strong></p><p id="referralLink"></p><button id="copyLinkBtn">Copy Link</button></div>
+        </div>
+        <div id="profilePanel" class="panel">
+            <h3>👤 PROFILE</h3>
+            <input type="text" id="editDisplayName" placeholder="Name">
+            <button id="saveProfileBtn">Save</button>
+            <button id="logoutBtn" style="background:#ff4444; margin-top:15px;">Logout</button>
+        </div>
+        <div class="bottom-nav">
+            <div class="nav-item active" data-panel="dashboard">⛏️ Mine</div>
+            <div class="nav-item" data-panel="wallet">💰 Wallet</div>
+            <div class="nav-item" data-panel="referral">👥 Refer</div>
+            <div class="nav-item" data-panel="profile">👤 Profile</div>
+        </div>
+    </div>
+</div>
+
+<div id="depositModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); justify-content:center; align-items:center;"><div style="background:#1a1a2e; padding:20px; border-radius:20px; text-align:center;"><h3 id="modalTitle">Deposit</h3><p id="walletAddress"></p><button onclick="closeModal()">Close</button></div></div>
+<div id="toast" style="position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:gold; color:black; padding:10px 20px; border-radius:30px; display:none; z-index:1000;"></div>
+
+<script>
+    // ============ ২৮টি ফেইক নাম (বাংলাদেশ + ইউকে + ইউএসএ) ============
+    const swipeData = [
+        // বাংলাদেশ ১২ জন
+        { name: "আরিফুল", country: "BD", action: "Withdraw", amount: "$200" },
+        { name: "অনিক", country: "BD", action: "Deposit", amount: "$10" },
+        { name: "সজীব", country: "BD", action: "Withdraw", amount: "$50" },
+        { name: "নাঈম", country: "BD", action: "Deposit", amount: "$25" },
+        { name: "রাকিব", country: "BD", action: "Withdraw", amount: "$100" },
+        { name: "তামিম", country: "BD", action: "Withdraw", amount: "$200" },
+        { name: "সাকিব", country: "BD", action: "Deposit", amount: "$10" },
+        { name: "মুশফিক", country: "BD", action: "Withdraw", amount: "$75" },
+        { name: "লিটন", country: "BD", action: "Deposit", amount: "$15" },
+        { name: "মিরাজ", country: "BD", action: "Withdraw", amount: "$30" },
+        { name: "তাসকিন", country: "BD", action: "Deposit", amount: "$20" },
+        { name: "মাহমুদুল্লাহ", country: "BD", action: "Withdraw", amount: "$150" },
+        // UK ৮ জন
+        { name: "James Wilson", country: "UK", action: "Withdraw", amount: "$250" },
+        { name: "Oliver Brown", country: "UK", action: "Deposit", amount: "$50" },
+        { name: "George Smith", country: "UK", action: "Withdraw", amount: "$180" },
+        { name: "Amelia Williams", country: "UK", action: "Deposit", amount: "$75" },
+        { name: "Olivia Davis", country: "UK", action: "Withdraw", amount: "$500" },
+        { name: "Harry Jones", country: "UK", action: "Deposit", amount: "$30" },
+        { name: "Sophia Garcia", country: "UK", action: "Withdraw", amount: "$210" },
+        { name: "Mia Martinez", country: "UK", action: "Deposit", amount: "$90" },
+        // USA ৮ জন
+        { name: "John Johnson", country: "USA", action: "Withdraw", amount: "$425" },
+        { name: "Michael Williams", country: "USA", action: "Deposit", amount: "$100" },
+        { name: "David Brown", country: "USA", action: "Withdraw", amount: "$310" },
+        { name: "Robert Jones", country: "USA", action: "Deposit", amount: "$60" },
+        { name: "Mary Miller", country: "USA", action: "Deposit", amount: "$45" },
+        { name: "Patricia Davis", country: "USA", action: "Withdraw", amount: "$280" },
+        { name: "Jennifer Rodriguez", country: "USA", action: "Deposit", amount: "$120" },
+        { name: "Linda Martinez", country: "USA", action: "Withdraw", amount: "$195" }
+    ];
+
+    // সব রেলগাড়ির ট্র্যাক আপডেট
+    function updateAllRails() {
+        const tracks = [document.getElementById('railTrack'), document.getElementById('mainRailTrack')];
+        tracks.forEach(track => {
+            if (!track) return;
+            let html = '';
+            for (let i = 0; i < 2; i++) {
+                swipeData.forEach(user => {
+                    const flag = user.country === 'BD' ? '🇧🇩' : (user.country === 'UK' ? '🇬🇧' : '🇺🇸');
+                    html += `<div class="rail-card"><div class="name">${flag} ${user.name}</div><div class="action">${user.action === 'Withdraw' ? '💰' : '💎'} ${user.action} ${user.amount}</div></div>`;
+                });
+            }
+            track.innerHTML = html;
+        });
+    }
+
+    // IndexedDB
+    const DB_NAME = "BTCM_DB";
+    let db = null;
+    function openDB() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME, 1);
+            request.onerror = () => reject(request.error);
+            request.onsuccess = () => resolve(request.result);
+            request.onupgradeneeded = (event) => {
+                const db = event.target.result;
+                if (!db.objectStoreNames.contains("users")) db.createObjectStore("users", { keyPath: "username" });
+            };
+        });
+    }
+    async function getDB() { if (db) return db; db = await openDB(); return db; }
+    async function saveUser(user) { const database = await getDB(); const tx = database.transaction(["users"], "readwrite"); tx.objectStore("users").put(user); return new Promise(r => tx.oncomplete = r); }
+    async function getUser(username) { const database = await getDB(); const tx = database.transaction(["users"], "readonly"); const request = tx.objectStore("users").get(username); return new Promise(r => request.onsuccess = () => r(request.result)); }
+
+    let currentUser = null;
+    let currentUserData = null;
+    let totalMined = 0;
+    let lastTime = null;
+
+    function showToast(msg, isErr = false) {
+        const t = document.getElementById('toast');
+        t.innerText = msg;
+        t.style.background = isErr ? '#ff4444' : 'gold';
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 2500);
+    }
+
+    function updateMining() {
+        if (!currentUserData) return;
+        const now = Date.now();
+        if (!lastTime) lastTime = now;
+        const elapsed = (now - lastTime) / 1000;
+        const inc = (0.5 / 86400) * elapsed;
+        if (inc > 0) {
+            totalMined += inc;
+            document.getElementById('miningCount').innerText = totalMined.toFixed(4);
+            document.getElementById('miningProgress').style.width = `${(totalMined / 0.5) * 100}%`;
+            lastTime = now;
+        }
+    }
+
+    async function updateUI() {
+        if (!currentUserData) return;
+        document.getElementById('userNameDisplay').innerText = currentUserData.fullname;
+        document.getElementById('topBalance').innerText = `$${currentUserData.bonusUsdt}`;
+        document.getElementById('bonusBalance').innerText = `$${currentUserData.bonusUsdt}`;
+        document.getElementById('referralCount').innerText = currentUserData.referrals?.length || 0;
+        document.getElementById('referralLink').innerText = `https://btcm.com/${currentUserData.username}`;
+        document.getElementById('editDisplayName').value = currentUserData.fullname;
+    }
+
+    async function claim() {
+        if (!currentUserData) return;
+        const today = new Date().toDateString();
+        if (currentUserData.lastClaim === today) { showToast("Already claimed today!", true); return; }
+        if (totalMined >= 0.005) {
+            currentUserData.btcm = (currentUserData.btcm || 0) + totalMined;
+            currentUserData.lastClaim = today;
+            await saveUser(currentUserData);
+            showToast(`Claimed ${totalMined.toFixed(4)} BTCM!`);
+            totalMined = 0;
+            document.getElementById('miningCount').innerText = "0.0000";
+            document.getElementById('miningProgress').style.width = "0%";
+            updateUI();
+        } else { showToast("Mine more!", true); }
+    }
+
+    window.showDepositModal = (coin) => {
+        const addr = { USDT: "0xaa44...71926", BTC: "bc1qsl...0rk0j" };
+        document.getElementById('modalTitle').innerText = `Deposit ${coin}`;
+        document.getElementById('walletAddress').innerHTML = `Send ${coin} to:<br>${addr[coin] || addr.USDT}`;
+        document.getElementById('depositModal').style.display = 'flex';
+    };
+    window.closeModal = () => { document.getElementById('depositModal').style.display = 'none'; };
+    window.requestWithdrawal = () => { showToast("Withdrawal request submitted!"); };
+
+    // ইভেন্ট লিসেনার
+    document.getElementById('doSignupBtn').onclick = async () => {
+        const fullname = document.getElementById('signupFullname').value;
+        const username = document.getElementById('signupUsername').value;
+        const email = document.getElementById('signupEmail').value;
+        const pwd = document.getElementById('signupPassword').value;
+        const policy = document.getElementById('signupPolicy').checked;
+        if (!fullname || !username || !email || !pwd || !policy) { showToast("Fill all fields", true); return; }
+        const exist = await getUser(username);
+        if (exist) { showToast("Username taken", true); return; }
+        const newUser = { username, fullname, email, password: pwd, bonusUsdt: 200, btcm: 0, referrals: [] };
+        await saveUser(newUser);
+        showToast("Account created! Please login.");
+        document.getElementById('signupScreen').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
+    };
+
+    document.getElementById('doLoginBtn').onclick = async () => {
+        const username = document.getElementById('loginUsername').value;
+        const pwd = document.getElementById('loginPassword').value;
+        const user = await getUser(username);
+        if (user && user.password === pwd) {
+            currentUser = user;
+            currentUserData = user;
+            totalMined = 0;
+            lastTime = Date.now();
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainApp').style.display = 'flex';
+            updateUI();
+            setInterval(updateMining, 1000);
+        } else {
+            document.getElementById('loginError').innerText = "Invalid username or password!";
+        }
+    };
+
+    document.getElementById('goToLoginLink').onclick = () => { document.getElementById('signupScreen').classList.add('hidden'); document.getElementById('loginScreen').classList.remove('hidden'); };
+    document.getElementById('goToSignupLink').onclick = () => { document.getElementById('loginScreen').classList.add('hidden'); document.getElementById('signupScreen').classList.remove('hidden'); };
+    document.getElementById('claimBtn').onclick = claim;
+    document.getElementById('saveProfileBtn').onclick = async () => { currentUserData.fullname = document.getElementById('editDisplayName').value; await saveUser(currentUserData); showToast("Saved!"); updateUI(); };
+    document.getElementById('logoutBtn').onclick = () => { currentUser = null; document.getElementById('mainApp').style.display = 'none'; document.getElementById('loginScreen').classList.remove('hidden'); };
+    document.getElementById('copyLinkBtn').onclick = () => { navigator.clipboard.writeText(document.getElementById('referralLink').innerText); showToast("Copied!"); };
+
+    document.querySelectorAll('.nav-item').forEach(item => {
+        item.onclick = () => {
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            item.classList.add('active');
+            const panelId = item.getAttribute('data-panel') + 'Panel';
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById(panelId).classList.add('active');
+        };
+    });
+
+    updateAllRails();
+</script>
+</body>
+</html>
